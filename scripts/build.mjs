@@ -1,7 +1,7 @@
 // PAWNFALL build: bundles the browser client (three.js + shared sim) and CSS
 // into public/app.js and public/app.css, which server.js serves.
 import { build } from 'esbuild';
-import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, stat, rm, cp, copyFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -33,3 +33,14 @@ await build({
 
 const [js, css] = await Promise.all([stat(join(publicDir, 'app.js')), stat(join(publicDir, 'app.css'))]);
 console.log(`build ok · public/app.js ${(js.size / 1024).toFixed(0)} kB · public/app.css ${(css.size / 1024).toFixed(1)} kB`);
+
+// ---- static deployment output (dist/, published by the controller) --------
+const distDir = join(root, 'dist');
+await rm(distDir, { recursive: true, force: true });
+await mkdir(join(distDir, 'public'), { recursive: true });
+await copyFile(join(root, 'index.html'), join(distDir, 'index.html'));
+await cp(publicDir, join(distDir, 'public'), { recursive: true });
+await copyFile(join(publicDir, 'favicon.svg'), join(distDir, 'favicon.svg'));
+const [distHtml, distJs] = await Promise.all([stat(join(distDir, 'index.html')), stat(join(distDir, 'public', 'app.js'))]);
+console.log(`dist ok · dist/index.html ${distHtml.size} B · dist/public/app.js ${(distJs.size / 1024).toFixed(0)} kB`);
+
